@@ -4,7 +4,7 @@
 <meta name="awgen-static" content="pages">
 <title>AWGen · 三维影像工作台</title>
 <meta name="referrer" content="no-referrer">
-<link rel="icon" href="awgen-icon.png?v=20261225-queue1"><link rel="apple-touch-icon" href="awgen-icon.png?v=20261225-queue1"><link rel="stylesheet" href="viewer.css?v=pages1">
+<link rel="icon" href="awgen-icon.png?v=20261225-queue1"><link rel="apple-touch-icon" href="awgen-icon.png?v=20261225-queue1"><link rel="stylesheet" href="viewer.css?v=duet1">
 </head><body>
 <aside id="controls" aria-label="地图编辑与操作">
   <header><img class="brandLogo" src="awgen-logo.webp" alt="AWGen">
@@ -17,14 +17,18 @@
   <nav id="tabs"  aria-label="编辑工具"><button data-tab="cam" id="cameraTab" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0"/></svg>相机</button><button data-tab="route" id="flightButton" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 18c4-10 6-10 9-4s5 5 9-8M2 18a1 1 0 1 1 2 0 1 1 0 1 1-2 0M20 6a1 1 0 1 1 2 0 1 1 0 1 1-2 0"/></svg>航线</button><button data-tab="weather" id="weatherTab" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 12a5 5 0 1 1 10 0 5 5 0 1 1-10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>天气</button><button data-tab="views" id="settingsButton" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></svg>视图</button><button data-tab="out" id="outputTab" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 4h20v16H2zM6 4v16M18 4v16M2 9h4m-4 6h4M18 9h4m-4 6h4"/></svg>输出</button></nav>
   <div class="scroll">
     <section id="cameraInspector" data-pane="cam" aria-label="地图相机设置">
-    <div class="hd"><h2>相机设置</h2><span id="camCount">正在读取</span></div>
+    <div class="hd"><h2 id="cameraTitle">双机机位</h2><span id="camCount">正在读取</span><button class="link" id="cameraLibrary">原场景相机</button></div>
 
-    <label class="search"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-1.8 5.2L21 21"/></svg><input type="search" id="search" placeholder="搜索编号、建筑或镜头" aria-label="搜索相机"></label>
+    <label class="search" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-1.8 5.2L21 21"/></svg><input type="search" id="search" placeholder="搜索编号、建筑或镜头" aria-label="搜索相机"></label>
     <select id="cameraList" aria-label="选择相机"></select>
+    <div id="duetControls" hidden>
+      <div class="shotPair" role="group" aria-label="同组机位"><button id="fixedShot" aria-pressed="true">固定</button><button id="followShot" aria-pressed="false">跟随</button></div>
+      <div class="hd"><button id="showCrossing" class="link">查看交错</button><button id="restoreDuet" class="link" title="重置本图双机航线和所选机位">恢复预设</button></div>
+    </div>
     <div class="pair frame"><label>起始帧<input id="frame" type="number" step="1" min="1" max="9000" required></label><button id="setFrame">跳转帧</button></div>
-    <label>镜头运动<select id="motionMode"><option value="animated">原镜头动画</option><option value="fixed">固定机位</option><option value="target">跟随无人机</option></select></label>
+    <label>镜头运动<select id="motionMode"><option value="animated">原镜头动画</option><option value="fixed">固定机位</option><option value="duet">跟随双机中点</option><option value="target">原地跟拍首架无人机</option></select></label>
     <div class="divider"></div>
-    <div class="hd"><h2>相机位置</h2><span>米</span></div>
+    <div class="hd"><h2 id="positionTitle">相机位置</h2><span>米</span></div>
     <div class="triple xyz"><label>X<input id="x" type="number" step="0.1"  required></label><label>Y<input id="y" type="number" step="0.1"  required></label><label>Z<input id="z" type="number" step="0.1"  required></label></div>
     <div class="pair"><button id="moveCam" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M19 10q0 4-7 12-7-8-7-12a7 7 0 0 1 14 0M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></svg>地图选点</button><button id="aimCam" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0M12 2v6m0 8v6M2 12h6m8 0h6"/></svg>点击瞄准</button></div>
     <div class="check"><label><input id="ground" title="镜头默认高于表面 1.6 米" type="checkbox" checked>贴合地面或屋顶</label><button class="link" id="locate">定位相机</button></div>
@@ -37,13 +41,13 @@
     <div class="pair focus"><label><input type="checkbox" id="dof">启用景深</label><label>对焦距离 m<input id="focus" type="number" step="0.1" min="0" required></label></div>
     </section>
     <section data-pane="route" id="flightPanel" hidden>
-      <div class="hd"><h2>无人机航线</h2><button id="fitRoutes" class="link" disabled>定位航线</button></div>
+      <div class="hd"><h2>无人机航线</h2><button id="newRoutes" class="link">自建航线</button><button id="fitRoutes" class="link" disabled>定位航线</button></div>
       <label>当前航线<select id="routeTrack" aria-label="选择当前航线"><option value="0">航线 1 · TD20_01</option><option value="1" hidden>航线 2 · TD20_02</option></select></label>
       <button id="addRouteTrack" class="flight-action secondary">添加第二架无人机</button>
       <div class="hd"><h2>无人机库</h2><span id="modelCount">正在读取机型</span></div>
       <label>选择机型<select id="airframeChoice" aria-label="选择无人机模型"></select></label>
       <div class="model-card"><img id="airframeThumb" alt="所选无人机模型预览"><div><b id="airframeName">正在读取模型库</b><span id="airframeCategory"></span></div></div>
-      <div class="pair"><label>模型比例<input id="airframeScale" type="number" min="0.1" max="100" step="0.1" value="1"></label><label>机头偏转 °<input id="airframeYaw" type="number" min="-360" max="360" step="1" value="0"></label></div>
+      <div class="pair"><label>模型比例<input id="airframeScale" type="number" min="0.1" max="100" step="0.001" value="1"></label><label>机头偏转 °<input id="airframeYaw" type="number" min="-360" max="360" step="1" value="0"></label></div>
       <label>无人机编号<select id="droneChoice"></select></label>
         <div class="flight-fields">
           <label>默认高度 Z（米）<input id="flightAltitude" type="number" value="50" step="1"></label>
@@ -210,4 +214,4 @@
     <div class="progress"><i id="runBar"></i></div>
   </div>
 </aside>
-<script type="module" src="viewer.js?v=pages3"></script></body></html>
+<script type="module" src="viewer.js?v=duet1"></script></body></html>

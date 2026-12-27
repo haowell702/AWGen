@@ -1,6 +1,6 @@
 import { flightCurve, flightPose, flightDisplay } from './flight.js?v=air1227c';
 import { stepper, placementSurfaces } from './controls.js?v=air1227c';
-import { cameraRig } from './rig.js?v=pages2';
+import { cameraRig } from './rig.js?v=duet1';
 import { videoDesk, studioApi } from './movies.js?v=pages3';
 import { pages,local,station,connect,disconnect } from './station.js?v=pages2';
 import * as THREE from '../vendor/three.bundle.js';
@@ -33,6 +33,7 @@ for (const button of document.querySelectorAll('[data-site]')) {
     if(rig)saveWorkspace();
     const url=new URL(location.href);
     url.searchParams.set('scene',button.dataset.site);
+    url.searchParams.delete('shot');
     location.assign(url);
   };
 }
@@ -276,7 +277,8 @@ function resize() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, Number($('quality').value)));
   renderer.setSize(width,height,false);
   weather.resize(low);
-  if (selectedView) setView(selectedView);
+  if(selectedView==='routes')fitRoutes();
+  else if(selectedView)setView(selectedView);
   schedule();
 }
 new ResizeObserver(resize).observe($('map'));
@@ -420,7 +422,7 @@ function renderWaypointList() {
     row.append(label);
     for (const axis of ['x','y','z']) {
       const input=document.createElement('input');
-      input.type='number'; input.step='0.1'; input.value=Number(point[axis]).toFixed(2);
+      input.type='number'; input.step='0.1'; input.value=String(+Number(point[axis]).toFixed(5));
       input.setAttribute('aria-label',`航点 ${index+1} ${axis.toUpperCase()}`);
       input.oninput=()=>{
         routePoints[index][axis]=input.valueAsNumber; invalidateRoute();
@@ -518,13 +520,13 @@ function placePreviewDrone(curve=null,index=activeRouteIndex) {
   preview.rotateY((draft.yaw||0)*Math.PI/180);
   schedule();
 }
-function routePoseFor(id){
+function routePoseFor(id,offset=timeline.frame()){
   const i=routeDrafts.findIndex(d=>d.drone===id&&d.generated);
   if(i<0)return null;
   const d=routeDrafts[i],angle=(d.yaw||0)*Math.PI/180;
   const size=dronePreviews[i]?.userData.halfSize;
   const nose=size?Math.abs(size.x*Math.cos(angle))+Math.abs(size.z*Math.sin(angle)):1.25*d.scale;
-  return {...flightPose(d,timeline.frame()),nose:nose+.05};
+  return {...flightPose(d,offset),nose:nose+.05};
 }
 async function generateRoute() {
   if (routePoints.length<2) {
@@ -578,6 +580,7 @@ function fitRoutes(){
   const points=routeDrafts.flatMap(d=>d.waypoints.filter(p=>Object.values(p).every(Number.isFinite)).map(toMapPosition));
   if(!points.length)return;
   rig?.stopPick();setPickMode(false);setAuto(false);
+  if(rig)points.push(...rig.mapExtent());
   const bounds=new THREE.Box3().setFromPoints(points);
   const center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
   const distance=Math.max(30,Math.max(size.x/camera.aspect,size.z+size.y*.4)*.75/Math.tan(22*Math.PI/180)+size.y);
@@ -590,7 +593,7 @@ function fitRoutes(){
   camera.updateProjectionMatrix();
   controls.update();
   controls.enableDamping=true;
-  markView('');$('mapMode').textContent='航线俯视';
+  markView('routes');$('mapMode').textContent='航线俯视';
   schedule();
 }
 $('fitRoutes').onclick=fitRoutes;
@@ -726,8 +729,8 @@ if(pages){
   };
   input.onkeydown=e=>{if(e.key==='Enter')$('connectStation').click();};
   $('disconnectStation').onclick=()=>{disconnect();refreshStation();};
-  window.addEventListener('pagehide',()=>{if(rig)saveWorkspace();});
 }
+window.addEventListener('pagehide',()=>{if(rig&&$('cameraInspector').dataset.ready)saveWorkspace();});
 $('liveRender').checked=!local;
 function onAccess(enabled){
   canEdit=enabled;
@@ -788,13 +791,64 @@ function taskSnapshot(syncOnly){
   const live=syncOnly||$('liveRender').checked;
   if(live&&!$('syncGround').checked&&!$('syncWeather').checked&&!data.routes.length)
     throw Error('请勾选要同步的设置、载入航线，或关闭生成前自动写入。');
-  if(!campus&&data.motion==='target'&&!data.routes.length)throw Error('请先生成并启用无人机航线，再使用自动跟随。');
+  if(data.motion==='duet'&&data.routes.length!==2)throw Error('双机跟随需要两条已生成的航线，请启用航线或选择固定机位。');
+  if((!campus||rig.isPreset())&&data.motion==='target'&&!data.routes.length)throw Error('请先生成并启用无人机航线，再使用自动跟随。');
   return {...data,scene:meta.scene,live,
     keyframe:$('keyframe').checked,sync_ground:$('syncGround').checked,
     sync_weather:$('syncWeather').checked,
     proposal_id:loadedData===JSON.stringify(data.routes)?loadedId:''};
 }
 
+// Loading a preset or a saved proposal is a local edit. Only the explicit
+// generate / submit buttons can send user data to the workstation.
+function installRoutes(routes,frame,output='ground',id=''){
+  setPickMode(false);
+  timeline.reset();
+  routeCount=Math.max(1,routes.length);
+  for(let i=0;i<2;i++){
+    clearRoutePreview(i);removeDronePreview(i);
+    const r=routes[i];
+    routeDrafts[i]={drone:'TD20_0'+(i+1),model:droneModels[0]?.id||'',scale:1,yaw:0,duration:15,
+      ...r,waypoints:(r?.waypoints||[]).map(([x,y,z])=>({x,y,z})),
+      camera:{enabled:true,lens:24,...r?.camera},generated:false,curve:null};
+    if(r)buildCurve(i,routeDrafts[i].waypoints.map(toMapPosition));
+  }
+  $('routeTrack').options[1].hidden=routeCount<2;
+  $('addRouteTrack').hidden=routeCount>1;
+  $('useRoute').checked=!!routes.length;
+  loadedId=id;loadedData=id?JSON.stringify(generatedRoutes()):'';
+  $('frame').value=frame;
+  showDraft(0);
+  $('outputCamera').value=output||'ground';
+  rig?.refresh();
+  flightStatus('');
+}
+function presetRoutes(){
+  const current=generatedRoutes();
+  return current.length===2&&current.every((r,i)=>{
+    const p=meta.duet.routes[i];
+    return ['drone','model','duration','scale','yaw'].every(k=>r[k]===p[k])&&
+      JSON.stringify(r.waypoints)===JSON.stringify(p.waypoints);
+  });
+}
+function canReplaceRoutes(){
+  return !routeDrafts.some(r=>r.waypoints.length)||
+    (presetRoutes()&&generatedRoutes().every((r,i)=>r.camera.enabled===meta.duet.routes[i].camera.enabled&&r.camera.lens===meta.duet.routes[i].camera.lens))||
+    confirm('将替换当前地图中编辑过的航线，是否继续？');
+}
+function restoreDuet(name,initial=false){
+  if(!initial&&!canReplaceRoutes())return;
+  installRoutes(meta.duet.routes,meta.duet.frame);
+  rig.select(name||meta.duet.cameras[0].name,true);
+  fitRoutes();
+}
+$('newRoutes').onclick=()=>{
+  if(!rig||!canReplaceRoutes())return;
+  installRoutes([],$('frame').value);
+  if(['target','duet'].includes($('motionMode').value))$('motionMode').value='fixed';
+  rig.refresh();
+  $('pointX').focus();
+};
 async function loadSelectedProposal(){
   const id=$('routeProposal').value;
   const item=queue.find(p=>p.id===id);
@@ -807,27 +861,7 @@ async function loadSelectedProposal(){
     if((proposal.payload.scene||'北航 · 学院路校区')!==meta.scene)throw Error('请先切换到航线所属的场景。');
     const routes=proposal.payload.routes;
     if(!Array.isArray(routes)||routes.length<1||routes.length>2)throw new Error('航线数据不完整');
-    timeline.reset();
-    routeCount=routes.length;
-    for(let i=0;i<2;i++){
-      clearRoutePreview(i);removeDronePreview(i);
-      routeDrafts[i]={...routeDrafts[i],generated:false,waypoints:[],curve:null};
-      const r=routes[i];
-      if(!r)continue;
-      routeDrafts[i]={...routeDrafts[i],...r,
-        waypoints:r.waypoints.map(p=>({x:p[0],y:p[1],z:p[2]})),
-        camera:r.camera||{enabled:true,lens:24},generated:true,curve:null};
-      const points=routeDrafts[i].waypoints.map(toMapPosition);
-      buildCurve(i,points);
-    }
-    $('routeTrack').options[1].hidden=routes.length<2;
-    $('addRouteTrack').hidden=routes.length>1;
-    $('useRoute').checked=true;
-    loadedId=id;loadedData=JSON.stringify(generatedRoutes());
-    $('frame').value=proposal.payload.frame;
-    showDraft(0);
-    $('outputCamera').value=proposal.payload.output_camera||'ground';
-    rig?.refresh();
+    installRoutes(routes,proposal.payload.frame,proposal.payload.output_camera,id);
     tab('route');fitRoutes();
     message('已载入 '+routes.length+' 条工作站航线，可继续编辑。',false,5000);
   }catch(error){message(error.message,true,6000);}
@@ -866,7 +900,7 @@ $('droneChoice').onchange=()=>{
 };
 $('airframeChoice').onchange=refreshAirframePreview;
 $('airframeScale').onchange=refreshAirframePreview;
-$('airframeYaw').oninput=()=>{syncRouteControls();if(routePoints.length)placePreviewDrone(routeCurve);};
+$('airframeYaw').oninput=()=>{syncRouteControls();if(routePoints.length)placePreviewDrone(routeCurve);rig?.refresh();};
 $('flightDuration').oninput=$('cameraLens').onchange=$('mountCamera').onchange=()=>{syncRouteControls();updateOutput();if(routeGenerated)placePreviewDrone(routeCurve);rig?.refresh();};
 $('useRoute').onchange=()=>{updateOutput();rig?.refresh();};
 $('outputCamera').onchange=()=>rig?.refresh();
@@ -1016,13 +1050,22 @@ function saveWorkspace(){
   }
   const drafts=routeDrafts.map(({curve,...data})=>data);
   sessionStorage.setItem('awgenWorkspace:'+site,JSON.stringify({source:meta.source,inputs,drafts,
-    camera:$('cameraList').value,activeRouteIndex,routeCount,key,amounts,loadedId,loadedData,offset:timeline.frame()}));
+    camera:$('cameraList').value,edits:rig.storedEdits(),activeRouteIndex,routeCount,key,amounts,loadedId,loadedData,offset:timeline.frame()}));
 }
 function restoreWorkspace(){
   const item=JSON.parse(sessionStorage.getItem('awgenWorkspace:'+site)||'null');
   if(item?.source!==meta.source)return;
-  $('cameraList').value=item.camera;
-  $('cameraList').dispatchEvent(new Event('change'));
+  if(!rig.select(item.camera))return false;
+  // Older tabs saved the untouched native camera even when no route existed.
+  // Migrate only that empty state, keeping manually edited drafts intact.
+  if(!item.edits&&!item.drafts.some(r=>r.waypoints.length)&&!rig.isPreset()&&
+      (item.camera==='TD20_18_CAM_500m_100mm'||(!campus&&$('cameraList').selectedIndex===0))&&
+      ['x','y','z','rx','ry','rz','lens','sensor','frame','motionMode','focus','clipStart','clipEnd'].every(id=>item.inputs[id]===$(id).value)&&
+      item.inputs.dof===$('dof').checked){
+    key=item.key;Object.assign(amounts,item.amounts);adjustWeather();
+    return false;
+  }
+  rig.loadEdits(item.edits);
   for(const [id,value] of Object.entries(item.inputs)){
     const el=document.getElementById(id);
     if(!el||!el.matches('input,select')||id==='outputCamera')continue;
@@ -1043,16 +1086,21 @@ function restoreWorkspace(){
   if(!$('outputCamera').value)$('outputCamera').value='ground';
   key=item.key;Object.assign(amounts,item.amounts);adjustWeather();
   timeline.restore(Number.isInteger(item.offset)?item.offset:0);
+  if(rig.isPreset()&&presetRoutes())fitRoutes();
+  return true;
 }
 async function start() {
   adjustWeather();
   resize();
   try {
-    const data=await fetch(prefix+'model.json',{cache:'force-cache'}).then(r=>{
-      if(!r.ok)throw Error('场景信息读取失败');
-      return r.json();
-    });
-    meta={...data,site,prefix};
+    const [data,sets]=await Promise.all([prefix+'model.json','duet.json?v=duet1'].map(async file=>{
+      const res=await fetch(file,{cache:'force-cache'});
+      if(!res.ok)throw Error('场景信息读取失败');
+      return res.json();
+    }));
+    const duet=sets[site];
+    if(duet?.scene!==data.scene||duet.source!==data.source)throw Error('双机预设与地图版本不一致');
+    meta={...data,site,prefix,duet};
     const modelCacheTag=[data.source,data.version||1,data.files?.[site]?.bytes||''].join('|');
     await loadGeometry(site+'.glb',percent=>{
       $('progressBar').style.width=percent+'%';
@@ -1075,14 +1123,21 @@ async function start() {
       onBusy:busy=>{syncing=busy;updateOutput();},onSynced:()=>refreshRouteQueue()});
     rig=await cameraRig({canvas,scene,camera,controls,renderer,weather,desk,meta,loadModel,
         setView,markView,setAuto,routeRoot,getRoute,getRoutes,routePoseFor,timeline,
+        restoreDuet,presetRoutes,refit:()=>{if(selectedView==='routes')fitRoutes();},
         outputCamera:()=>$('outputCamera').value,pick,schedule,message,
         getWeather:()=>({weather:key,strength:amounts[key]}),
         studioApi,getDrones:()=>dronePreviews.filter((p,i)=>p&&routeDrafts[i].generated)});
     await modelsReady;
-    try{restoreWorkspace();}catch(error){message('未能还原上次的设置，请重新选择相机。',true);}
+    let restored=false;
+    try{restored=restoreWorkspace();}catch(error){message('上次的草稿无法读取，已载入双机预设。',true);}
+    if(!restored){
+      const requested=Number(new URLSearchParams(location.search).get('shot'));
+      restoreDuet(duet.cameras[requested-1]?.name,true);
+    }
     rig.commitPosition();rig.refresh(false);
     if(location.hash==='#output')tab('out');
     desk.start();
+    $('cameraInspector').dataset.ready='true';
     schedule();
   } catch (error) {
     if($('loading').hidden)message('地图已打开，但相机设置载入失败。'+error.message,true,0);

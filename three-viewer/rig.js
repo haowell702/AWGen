@@ -82,11 +82,14 @@ export async function cameraRig(env) {
     outputCamera,routePoseFor,timeline,studioApi}=env;
   const [catalog,drones]=await Promise.all([readJSON(meta.prefix+'cameras.json'),meta.prefix?{}:readJSON('drones.json')]);
   if(catalog.source!==meta.source)throw Error('相机与地图版本不一致');
-  const cams=catalog.cameras;
-  const number=c=>meta.prefix?String(cams.indexOf(c)+1).padStart(2,'0'):c.name.slice(5,7);
-  if(meta.prefix){
-    $('motionMode').querySelector('[value=animated]').disabled=true;
-    $('motionMode').value='fixed';
+  const originals=catalog.cameras, presets=meta.duet.cameras;
+  const allCameras=[...presets,...originals];
+  let cams=presets;
+  const isPreset=()=>cams===presets;
+  const number=c=>presets.includes(c)?c.name.slice(-2):meta.prefix?String(originals.indexOf(c)+1).padStart(2,'0'):c.name.slice(5,7);
+  function title(c){
+    if(presets.includes(c))return number(c)+' · '+c.label+' · '+(c.motion==='duet'?'跟随':'固定');
+    return meta.prefix?c.label:c.label+' · '+number(c);
   }
   const shot=new T.PerspectiveCamera(40,832/480,.1,3500);
   const ctx=$('draft').getContext('2d');
@@ -140,9 +143,23 @@ export async function cameraRig(env) {
     $('droneTag').textContent='UAV '+id.slice(-2);
     $('dronePin').hidden=!route&&!air.visible;
   }
+  function followDelta(offset=timeline.frame()){
+    const routes=getRoutes();
+    const delta=new T.Vector3();
+    if($('motionMode').value!=='duet'||routes.length!==2)return delta;
+    for(const r of routes){
+      delta.add(routePoseFor(r.drone,offset).position).sub(toWeb(r.waypoints[0]));
+    }
+    return delta.multiplyScalar(.5);
+  }
+  function mapExtent(){
+    if(!isPreset()||!validValues()||!env.presetRoutes())return [];
+    const base=toWeb(cameraValues().location);
+    return [base,base.clone().add(followDelta(374))];
+  }
   function updateFrustum() {
     const p=shot.position;
-    const length=T.MathUtils.clamp(dronePos.distanceTo(p),65,190);
+    const length=T.MathUtils.clamp(dronePos.distanceTo(p),isPreset()?3:65,190);
     const halfHeight=Math.tan(shot.fov*rad/2)*length,halfWidth=halfHeight*shot.aspect;
     const c=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([x,y])=>
       new T.Vector3(x*halfWidth,y*halfHeight,-length).applyQuaternion(shot.quaternion).add(p));
@@ -157,6 +174,9 @@ export async function cameraRig(env) {
   }
   let cached={};
   function safeHeight(x,y,z,snap=false){
+    // These exact poses were checked on the source meshes. A coarser
+    // overview mesh can otherwise snap an open-air lens to a rooftop.
+    if(!snap&&cam?.values&&cam.values.location.every((a,i)=>a===[x,y,z][i]))return z;
     if(cached.x!==x||cached.y!==y)cached={x,y,surface:meta.surface(x,-y)};
     const surface=cached.surface;
     if(!surface)return Math.max(z,.2);
@@ -176,7 +196,9 @@ export async function cameraRig(env) {
     updatePlane();
     const v=cameraValues();
     const [x,y,z]=v.location;
+    const motion=$('motionMode').value;
     shot.position.copy(toWeb([x,y,safeHeight(x,y,z)]));
+    if(motion==='duet')shot.position.add(followDelta());
     shot.up.set(0,1,0);
     shot.quaternion.copy(basis).multiply(new T.Quaternion().setFromEuler(new T.Euler(...v.rotation,'ZYX')));
     if($('motionMode').value==='animated'&&timeline.frame()){
@@ -184,9 +206,22 @@ export async function cameraRig(env) {
       const animated=sample(cam.keys,n('frame')+timeline.frame(),1).q;
       shot.quaternion.multiply(base.invert()).multiply(animated);
     }
-    if((!meta.prefix||getRoute()) && $('motionMode').value==='target' && shot.position.distanceTo(dronePos)>.01)shot.lookAt(dronePos);
+    if(((!isPreset()&&!meta.prefix)||getRoute()) && motion==='target' && shot.position.distanceTo(dronePos)>.01)shot.lookAt(dronePos);
     shot.near=v.clip_start;shot.far=v.clip_end;
-    const mounted=getRoutes().find(route=>route.drone===outputCamera?.());
+    const routes=getRoutes();
+    const mounted=routes.find(route=>route.drone===outputCamera?.());
+    if(isPreset()&&routes.length===2&&motion!=='target'){
+      dronePos=dronePos.clone().lerp(routePoseFor(routes[1].drone).position,.5);
+    }
+    $('positionTitle').textContent=motion==='duet'?'相机起始位置':'相机位置';
+    if(isPreset()){
+      const calibrated=routes.length===2&&env.presetRoutes()&&cam.motion===motion&&
+        v.location.every((a,i)=>Math.abs(a-cam.values.location[i])<.00001)&&
+        v.rotation.every((a,i)=>Math.abs(a-cam.values.rotation[i])<.00001)&&
+        v.lens===cam.values.lens&&v.sensor_width===cam.values.sensor_width;
+      $('showCrossing').disabled=!calibrated;
+      $('showCrossing').title=calibrated?'跳转到两机局部重叠的时刻':'请先恢复预设机位和双机航线';
+    }
     if(mounted?.camera?.enabled){
       const pose=routePoseFor(mounted.drone);
       shot.position.copy(pose.position).addScaledVector(pose.direction,pose.nose);
@@ -201,7 +236,7 @@ export async function cameraRig(env) {
     $('camTag').textContent=(mounted?mounted.drone:'CAM '+number(cam))+' · '+lens+' mm';
     if(returnToMap)desk.draft();
     if(desk.isDraft()) {
-      $('shotName').textContent=mounted?mounted.drone+' · 机载相机':meta.prefix?cam.label:cam.label+' · '+number(cam);
+      $('shotName').textContent=mounted?mounted.drone+' · 机载相机':title(cam);
       $('shotLens').textContent=lens+' mm';
       $('shotInfo').textContent='机位 '+toScene(shot.position).map(a=>round(a,1)).join(' / ')+' m';
       $('timecode').textContent='F '+String(n('frame')+timeline.frame()).padStart(4,'0');
@@ -244,30 +279,93 @@ export async function cameraRig(env) {
     return {scene:meta.scene,name:cam.name,frame,motion:$('motionMode').value,values:cameraValues(),...getWeather(),route,routes:getRoutes(),
       output_camera:outputCamera?.()||'ground'};
   }
-  function select(name) {
-    const c=cams.find(c=>c.name===name);if(!c)return;
-    timeline.reset();
+  const edits=new Map();
+  function remember(){
+    if(cam&&isPreset()&&validValues())edits.set(cam.name,{values:cameraValues(),motion:$('motionMode').value});
+  }
+  function storedEdits(){
+    remember();
+    return Object.fromEntries(edits);
+  }
+  function loadEdits(saved){
+    for(const c of presets){
+      const edit=saved?.[c.name];
+      if(edit?.values&&['fixed','duet','target'].includes(edit.motion))edits.set(c.name,edit);
+    }
+  }
+  function select(name,reset=false){
+    const c=allCameras.find(x=>x.name===name);
+    if(!c)return false;
+    if(reset)edits.delete(name);
+    else remember();
+    const next=presets.includes(c)?presets:originals;
+    const pairing=next===presets&&cam&&isPreset();
+    if(!pairing)timeline.reset();
+    const rebuild=next!==cams||!$('cameraList').options.length;
+    cams=next;
     cam=c;
+    if(rebuild){
+      $('search').value='';
+      $('search').closest('label').hidden=isPreset();
+      $('duetControls').hidden=!isPreset();
+      $('cameraTitle').textContent=isPreset()?'双机机位':'场景相机';
+      $('cameraLibrary').textContent=isPreset()?'原场景相机':'双机预设';
+      $('motionMode').querySelector('[value=animated]').disabled=isPreset()||!!meta.prefix;
+      $('motionMode').querySelector('[value=duet]').disabled=!isPreset();
+      search();
+    }
     $('cameraList').value=cam.name;
-    $('frame').value=cam.start;
-    $('motionMode').value=meta.prefix?'fixed':'animated';
-    setValues(c);showRotation(sample(cam.keys,cam.start,1).q);commitPosition();
+    $('outputCamera').value='ground';
+    if(isPreset()){
+      if(!pairing)$('frame').value=meta.duet.frame;
+      const settings=edits.get(name)||c;
+      $('motionMode').value=settings.motion;
+      setValues(settings.values);
+      const first=presets.indexOf(c)&~1;
+      ['fixedShot','followShot'].forEach((id,i)=>{
+        const item=presets[first+i];
+        $(id).textContent=number(item)+'  '+(i?'跟随':'固定');
+        $(id).setAttribute('aria-pressed',String(item===c));
+        $(id).onclick=()=>select(item.name);
+      });
+      $('showCrossing').textContent='查看交错 · '+(cam.crossing/25).toFixed(2)+' s';
+    }else{
+      $('frame').value=cam.start;
+      $('motionMode').value=meta.prefix?'fixed':'animated';
+      setValues(c);showRotation(sample(cam.keys,cam.start,1).q);
+    }
+    commitPosition();
     refresh();
+    if(isPreset())env.refit();
+    return true;
   }
   function search(){
     const q=$('search').value.trim().toLowerCase();
     const list=$('cameraList');list.replaceChildren();
     const filtered=cams.filter(c=>(c.label+' '+c.name).toLowerCase().includes(q));
-    for(const item of filtered) {
-      list.add(new Option(meta.prefix?item.label+' · '+item.lens+' mm':item.name.slice(5,7)+' · '+item.label+'　'+item.name.split('_')[3]+' / '+item.lens+' mm',item.name));
+    for(const item of filtered){
+      const label=isPreset()?title(item)+' · '+item.values.lens+' mm':meta.prefix?item.label+' · '+item.lens+' mm':
+        number(item)+' · '+item.label+'　'+item.name.split('_')[3]+' / '+item.lens+' mm';
+      list.add(new Option(label,item.name));
     }
-    $('camCount').textContent=filtered.length+' / '+cams.length+' 台';
+    $('camCount').textContent=isPreset()?cams.length+' 个':filtered.length+' / '+cams.length+' 台';
     if(cam&&filtered.includes(cam))list.value=cam.name;
     else if(cam&&filtered.length)select(filtered[0].name);
   }
+  let lastPreset=presets[0], lastOriginal=originals.find(c=>c.name==='TD20_18_CAM_500m_100mm')||originals[0];
+  $('cameraLibrary').onclick=()=>{
+    if(isPreset()){lastPreset=cam;select(lastOriginal.name);}
+    else{lastOriginal=cam;select(lastPreset.name);}
+  };
+  $('restoreDuet').onclick=()=>env.restoreDuet(cam.name);
+  $('showCrossing').onclick=()=>{
+    $('outputCamera').value='ground';
+    timeline.restore(cam.crossing);
+    refresh();
+  };
   $('search').oninput=search;
   $('cameraList').onchange=e=>select(e.target.value);
-  $('restoreCam').onclick=()=>select(cam.name);
+  $('restoreCam').onclick=()=>select(cam.name,true);
   $('motionMode').onchange=()=>refresh();
   $('dof').onchange=()=>refresh();
   for(const id of numberFields)$(id).oninput=()=>{
@@ -276,7 +374,7 @@ export async function cameraRig(env) {
   };
   for(const id of axes)$(id).onchange=()=>{commitPosition();refresh();};
   $('ground').onchange=()=>{
-    if($('ground').checked&&validValues())move(toWeb(cameraValues().location),true);
+    if($('ground').checked&&validValues())move(toWeb(cameraValues().location).add(followDelta()),true);
   };
   function jump(){
     const f=n('frame');
@@ -315,9 +413,10 @@ export async function cameraRig(env) {
   function move(p,snap){
     if(!p||Math.abs(p.x)>2000||Math.abs(p.z)>2000)return false;
     const x=round(p.x,5),y=round(-p.z,5);
-    const z=safeHeight(x,y,Number.isFinite(n('z'))?n('z'):0,snap);
+    const delta=followDelta();
+    const z=safeHeight(x,y,Number.isFinite(n('z'))?n('z')+delta.y:0,snap);
     if(outputCamera()!=='ground')$('outputCamera').value='ground';
-    put(axes,[x,y,z]);refresh();return true;
+    put(axes,toScene(toWeb([x,y,z]).sub(delta)));commitPosition();refresh();return true;
   }
   function handleMapClick(e){
     if(!mode)return false;
@@ -329,14 +428,15 @@ export async function cameraRig(env) {
     else {
       const point=pick(e)?.point;
       if(!point||point.distanceTo(shot.position)<.1){message('请点击与机位不同的建筑或地面。',true);return true;}
-      $('motionMode').value='fixed';shot.lookAt(point);
+      if($('motionMode').value!=='duet')$('motionMode').value='fixed';
+      shot.lookAt(point);
       showRotation(basis.clone().invert().multiply(shot.quaternion));refresh();
     }
     setPick('');return true;
   }
   pin.onpointerdown=e=>{
     if(e.button!==0)return;
-    setAuto(false);
+    setAuto(false);timeline.pause();
     dragStart={x:e.clientX,y:e.clientY};dragMoved=false;
     const rect=pin.getBoundingClientRect();
     drag={x:rect.left+rect.width/2-e.clientX,y:rect.top+rect.height/2-e.clientY};
@@ -379,8 +479,8 @@ export async function cameraRig(env) {
         return false;
       }
     }
-    label.textContent=copy?'已连接 · 副本':'已连接 · '+state.frame+' 帧';
-    label.title+=' · 第 '+state.frame+' 帧';
+    label.textContent=state.dirty?'已连接 · 后台另存':copy?'已连接 · 副本':'已连接 · '+state.frame+' 帧';
+    label.title+=' · 第 '+state.frame+' 帧'+(state.dirty?'，当前修改未保存，同步时会在后台从底图另存':'');
     return true;
   }
   function bridgeError(error){
@@ -396,10 +496,7 @@ export async function cameraRig(env) {
     catch(error){bridgeError(error);}
     finally{checking=false;}
   }
-  search();
-  cam=cams.find(c=>c.name==='TD20_18_CAM_500m_100mm')||cams[0];
-  $('cameraList').value=cam.name;$('frame').value=cam.start;
-  setValues(cam);showRotation(sample(cam.keys,cam.start,1).q);commitPosition();
+  select(presets[0].name);
   if(local){
     checkBridge();
     $('outputTab').addEventListener('click',checkBridge);
@@ -411,11 +508,11 @@ export async function cameraRig(env) {
   $('loadParams').onclick=async()=>{
     try{
       const data=await studioApi('/jobs/'+$('history').value+'/parameters');
-      if(!cams.some(c=>c.name===data.name))throw Error('请选择本场景的成片。');
-      select(data.name);setValues(data.values);$('frame').value=data.frame;
+      if(!select(data.name))throw Error('请选择本场景的成片。');
+      setValues(data.values);$('frame').value=data.frame;
       commitPosition();
       $('motionMode').value=data.motion;refresh();message('已载入视频的相机参数。');
     }catch(error){message(error.message,true);}
   };
-  return {draw,refresh,snapshot,commitPosition,handleMapClick,picking:()=>!!mode,stopPick:()=>setPick('')};
+  return {draw,refresh,snapshot,commitPosition,select,isPreset,mapExtent,storedEdits,loadEdits,handleMapClick,picking:()=>!!mode,stopPick:()=>setPick('')};
 }

@@ -1,0 +1,68 @@
+{
+  "campus": {
+    "title": "新主楼南翼",
+    "scene": "北航 · 学院路校区",
+    "source": "北航学院路地图-2026-12-24_21-45-17.blend",
+    "frame": 7651,
+    "routes": [
+      {"drone": "TD20_01","model": "dji-generic","scale": 0.94,"yaw": 90,"waypoints": [[379.0,-302.8,22.25],[383.0,-301.9,23.15],[387.4,-301.3,23.7],[392.05,-301.7,22.95],[396.5,-302.2,22.32],[400.7,-302.35,22.58],[405.0,-301.0,23.2]],"duration": 15,"camera": {"enabled": true,"lens": 24}},
+      {"drone": "TD20_02","model": "single-rotor","scale": 1.12,"yaw": 0,"waypoints": [[385.35,-296.9,24.45],[387.45,-296.3,24.67],[389.66,-295.9,24.72],[392.1,-295.95,23.29],[394.36,-296.25,21.16],[396.58,-297.0,20.6],[398.72,-296.25,21.55]],"duration": 15,"camera": {"enabled": true,"lens": 24}}
+    ],
+    "cameras": [
+      {"name": "AWGen_Campus_01","label": "西侧斜拍","motion": "fixed","values": {"location": [367.8729,-331.0454,15.4556],"rotation": [1.74504643,0,-0.63419469],"lens": 50,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 40.791},"crossing": 77},
+      {"name": "AWGen_Campus_02","label": "西侧斜拍","motion": "duet","values": {"location": [370.4582,-320.159,18.2255],"rotation": [1.78597445,0,-0.52327839],"lens": 61,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 24.0},"crossing": 89},
+      {"name": "AWGen_Campus_03","label": "南翼正面","motion": "fixed","values": {"location": [389.6117,-340.7304,24.4153],"rotation": [1.53179853,0,-0.04852887],"lens": 41,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 41.744},"crossing": 185},
+      {"name": "AWGen_Campus_04","label": "南翼正面","motion": "duet","values": {"location": [381.8915,-321.8148,24.5611],"rotation": [1.51571696,0,-0.01290584],"lens": 57,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 22.0},"crossing": 190},
+      {"name": "AWGen_Campus_05","label": "东侧回望","motion": "fixed","values": {"location": [413.2317,-336.2802,31.9385],"rotation": [1.36486697,0,0.51394643],"lens": 47,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 43.717},"crossing": 267},
+      {"name": "AWGen_Campus_06","label": "东侧回望","motion": "duet","values": {"location": [391.8318,-318.7708,29.0727],"rotation": [1.30764489,0,0.47191884],"lens": 51,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 22.0},"crossing": 275},
+      {"name": "AWGen_Campus_07","label": "树冠掠影","motion": "fixed","values": {"location": [368.1321,-321.0409,17.0519],"rotation": [1.74339804,0,-0.80730135],"lens": 46,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 33.032},"crossing": 71},
+      {"name": "AWGen_Campus_08","label": "树冠掠影","motion": "duet","values": {"location": [371.8926,-312.766,19.2942],"rotation": [1.81169646,0,-0.67235791],"lens": 42,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 17.0},"crossing": 45},
+      {"name": "AWGen_Campus_09","label": "入口俯瞰","motion": "fixed","values": {"location": [419.9677,-328.4091,33.7323],"rotation": [1.30493067,0,0.75916974],"lens": 52,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 41.874},"crossing": 305},
+      {"name": "AWGen_Campus_10","label": "入口俯瞰","motion": "duet","values": {"location": [394.1595,-315.73,30.0728],"rotation": [1.24492833,0,0.64649745],"lens": 50,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 21.0},"crossing": 305}
+    ]
+  },
+  "city": {
+    "title": "国贸主路",
+    "scene": "北京东部街区 · 1 km × 1 km",
+    "source": "北京高楼街区-UE5导入-1km×1km-2026-12-24_15-21-24.blend",
+    "frame": 1,
+    "routes": [
+      {"drone": "TD20_01","model": "dji-generic","scale": 1.081,"yaw": 90,"waypoints": [[-87.13,-64.66,32.413],[-87.72,-69.616,33.062],[-87.012,-74.926,33.416],[-86.363,-80.236,32.413],[-85.242,-85.546,31.552],[-85.183,-90.62,31.847],[-86.54,-95.517,32.673]],"duration": 15,"camera": {"enabled": true,"lens": 24}},
+      {"drone": "TD20_02","model": "single-rotor","scale": 1.288,"yaw": 0,"waypoints": [[-80.522,-72.094,34.596],[-79.932,-74.867,34.313],[-79.106,-77.404,34.336],[-79.342,-80.177,32.767],[-78.516,-82.891,30.631],[-79.106,-85.192,30.584],[-80.168,-87.788,31.575]],"duration": 15,"camera": {"enabled": true,"lens": 24}}
+    ],
+    "cameras": [
+      {"name": "AWGen_City_01","label": "高楼斜俯","motion": "fixed","values": {"location": [-114.2213,-116.2623,39.9639],"rotation": [1.41613584,0,-0.70419257],"lens": 57,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 48.407},"crossing": 312},
+      {"name": "AWGen_City_02","label": "高楼斜俯","motion": "duet","values": {"location": [-101.1572,-83.6828,38.229],"rotation": [1.36924333,0,-0.84737654],"lens": 48,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 23.6},"crossing": 308},
+      {"name": "AWGen_City_03","label": "北向街角","motion": "fixed","values": {"location": [-124.8606,-61.4086,27.2574],"rotation": [1.6828483,0,-1.977967],"lens": 41,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 46.275},"crossing": 117},
+      {"name": "AWGen_City_04","label": "北向街角","motion": "duet","values": {"location": [-109.3955,-60.1215,29.6802],"rotation": [1.71217673,0,-1.8830955],"lens": 55,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 27.14},"crossing": 107},
+      {"name": "AWGen_City_05","label": "南向街角","motion": "fixed","values": {"location": [-122.5842,-104.5489,38.6517],"rotation": [1.44641547,0,-1.02514176],"lens": 44,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 47.014},"crossing": 261},
+      {"name": "AWGen_City_06","label": "南向街角","motion": "duet","values": {"location": [-106.3313,-80.4893,38.0569],"rotation": [1.39452411,0,-1.07706078],"lens": 53,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 25.96},"crossing": 267},
+      {"name": "AWGen_City_07","label": "主路低角","motion": "fixed","values": {"location": [-116.462,-52.6476,27.5374],"rotation": [1.68740518,0,-2.24676484],"lens": 45,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 43.685},"crossing": 72},
+      {"name": "AWGen_City_08","label": "主路低角","motion": "duet","values": {"location": [-102.6625,-56.7526,29.9387],"rotation": [1.73051809,0,-2.12370911],"lens": 45,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 22.42},"crossing": 54},
+      {"name": "AWGen_City_09","label": "楼群横移","motion": "fixed","values": {"location": [-131.2197,-80.0157,32.7871],"rotation": [1.56644979,0,-1.57020289],"lens": 40,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 48.342},"crossing": 184},
+      {"name": "AWGen_City_10","label": "楼群横移","motion": "duet","values": {"location": [-109.7614,-69.3973,33.9874],"rotation": [1.55219273,0,-1.53147518],"lens": 57,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 25.96},"crossing": 195}
+    ]
+  },
+  "forest": {
+    "title": "溪谷木桥",
+    "scene": "Creek and Spruce Valley | 200 m x 200 m",
+    "source": "森林场景-200m-LazyForest-2026-12-05_15-16-14.blend",
+    "frame": 1,
+    "routes": [
+      {"drone": "TD20_01","model": "dji-generic","scale": 0.667,"yaw": 90,"waypoints": [[-2.857,-31.996,7.127],[-0.299,-31.963,7.246],[2.466,-31.834,7.423],[5.344,-32.586,7.045],[8.1,-33.701,6.465],[10.695,-33.832,6.925],[13.465,-33.673,7.152]],"duration": 15,"camera": {"enabled": true,"lens": 24}},
+      {"drone": "TD20_02","model": "single-rotor","scale": 0.795,"yaw": 0,"waypoints": [[1.675,-29.026,7.908],[3.01,-28.859,7.814],[4.481,-28.841,7.971],[5.958,-29.175,7.221],[7.312,-29.489,6.182],[8.846,-29.865,6.157],[10.233,-29.578,6.554]],"duration": 15,"camera": {"enabled": true,"lens": 24}}
+    ],
+    "cameras": [
+      {"name": "AWGen_Forest_01","label": "木桥正面","motion": "fixed","values": {"location": [1.2669,-51.8423,7.5177],"rotation": [1.54984694,0,-0.19319598],"lens": 32,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 21.284},"crossing": 182},
+      {"name": "AWGen_Forest_02","label": "木桥正面","motion": "duet","values": {"location": [-2.4972,-42.3219,7.9037],"rotation": [1.53852383,0,-0.16001522],"lens": 46,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 11.97},"crossing": 192},
+      {"name": "AWGen_Forest_03","label": "西岸溪流","motion": "fixed","values": {"location": [-7.1353,-45.4305,3.808],"rotation": [1.74668653,0,-0.68319256],"lens": 34,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 19.568},"crossing": 117},
+      {"name": "AWGen_Forest_04","label": "西岸溪流","motion": "duet","values": {"location": [-7.0384,-40.3121,5.1404],"rotation": [1.7707171,0,-0.58185606],"lens": 44,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 11.97},"crossing": 113},
+      {"name": "AWGen_Forest_05","label": "东岸溪流","motion": "fixed","values": {"location": [14.2454,-54.6286,9.8789],"rotation": [1.45866413,0,0.34271903],"lens": 42,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 25.27},"crossing": 272},
+      {"name": "AWGen_Forest_06","label": "东岸溪流","motion": "duet","values": {"location": [2.7545,-41.8347,9.4829],"rotation": [1.40585956,0,0.28726858],"lens": 43,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 11.97},"crossing": 278},
+      {"name": "AWGen_Forest_07","label": "林间低角","motion": "fixed","values": {"location": [-4.1114,-48.4867,4.3364],"rotation": [1.70047319,0,-0.47435203],"lens": 32,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 20.214},"crossing": 140},
+      {"name": "AWGen_Forest_08","label": "林间低角","motion": "duet","values": {"location": [-5.4577,-40.6007,5.7546],"rotation": [1.72688966,0,-0.44942541],"lens": 42,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 11.34},"crossing": 136},
+      {"name": "AWGen_Forest_09","label": "溪湾斜俯","motion": "fixed","values": {"location": [18.3577,-48.2176,10.8448],"rotation": [1.38970652,0,0.6238761],"lens": 42,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 21.702},"crossing": 309},
+      {"name": "AWGen_Forest_10","label": "溪湾斜俯","motion": "duet","values": {"location": [5.3013,-41.9708,10.5151],"rotation": [1.34223192,0,0.4749181],"lens": 48,"sensor_width": 36,"clip_start": 0.08,"clip_end": 5000,"dof": false,"focus_distance": 13.23},"crossing": 312}
+    ]
+  }
+}

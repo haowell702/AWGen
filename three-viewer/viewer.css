@@ -322,3 +322,17 @@ header{padding-block:12px}
   #tracks{gap:4px}
   #flightTime button{width:29px;height:29px;min-height:29px}
 }
+#duetControls{display:grid;gap:6px}
+#cameraTitle{white-space:nowrap}
+#controls #camCount{margin-right:auto;font-size:11px;font-variant-numeric:tabular-nums}
+#cameraInspector .search[hidden]+#cameraList{margin:0}
+.shotPair{display:grid;grid-template-columns:1fr 1fr;background:#eceef2;padding:3px;border-radius:12px;gap:3px}
+.shotPair button{border:0;background:transparent;color:var(--muted);min-height:30px;font-weight:500;font-variant-numeric:tabular-nums}
+.shotPair button[aria-pressed=true]{background:#fff;color:#0066cc;box-shadow:0 1px 4px #10244822}
+.shotPair button:enabled:hover{color:#0066cc;background:#f7fbff}
+#duetControls .link{font-size:12px;min-height:24px}
+#showCrossing{font-variant-numeric:tabular-nums}
+@media(max-width:740px){
+  #hint{display:none}
+  #duetControls .link{min-height:32px}
+}
