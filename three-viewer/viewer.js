@@ -1,7 +1,7 @@
 import { flightCurve, flightPose, flightDisplay } from './flight.js?v=air1227c';
 import { stepper, placementSurfaces } from './controls.js?v=air1227c';
 import { cameraRig } from './rig.js?v=pages2';
-import { videoDesk, studioApi } from './movies.js?v=pages2';
+import { videoDesk, studioApi } from './movies.js?v=pages3';
 import { pages,local,station,connect,disconnect } from './station.js?v=pages2';
 import * as THREE from '../vendor/three.bundle.js';
 import { OrbitControls, GLTFLoader } from '../vendor/three.bundle.js';
@@ -737,6 +737,8 @@ function onAccess(enabled){
   if(!local)$('liveState').textContent=enabled?'等待工作站':'仅网页预览';
   if(!enabled)$('connection').textContent='共享预览';
   if(pages){
+    resolveAccess();
+    $('detailButton').hidden=!enabled||!campus;
     $('accessLabel').textContent=enabled?'远程编辑':'网页预览';
     $('liveState').textContent=enabled?'已连接':'未连接';
     if(enabled&&!document.querySelector('[data-pane="out"]').hidden)refreshRouteQueue();
@@ -919,6 +921,20 @@ document.addEventListener('fullscreenchange',()=>{
 });
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+// Let the workstation answer the permission check before optional aircraft downloads.
+let resolveAccess,aircraftQueue=new Promise(resolve=>{resolveAccess=resolve;});
+async function workstationModel(file,progress){
+  const packed=file==='detail.glb';
+  const load=async()=>{
+    if(!canEdit)throw Error('请连接工作站');
+    const blob=await readSharedFile(station+'/three-viewer/'+file+(packed?'.gz':''),progress);
+    return packed?new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():blob.arrayBuffer();
+  };
+  if(packed)return load();
+  const result=aircraftQueue.then(load);
+  aircraftQueue=result.then(()=>{},()=>{});
+  return result;
+}
 function stats() {
   let count=0, triangles=0;
   campusRoot.traverseVisible(obj=>{
@@ -954,10 +970,7 @@ async function loadModel(file,progress=()=>{},cacheTag='') {
       return loader.parseAsync(data,document.baseURI);
     }
     if(station)try{
-      const packed=file==='detail.glb';
-      const blob=await readSharedFile(station+'/three-viewer/'+file+(packed?'.gz':''),progress);
-      const data=packed?await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():await blob.arrayBuffer();
-      return await loader.parseAsync(data,document.baseURI);
+      return await loader.parseAsync(await workstationModel(file,progress),document.baseURI);
     }catch(error){if(file==='detail.glb')throw error;}
     const {previewAircraft}=await import('./preview-aircraft.js?v=pages1');
     return {scene:previewAircraft(file)};

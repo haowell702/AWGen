@@ -10,15 +10,37 @@ const $=id=>{
   return el;
 };
 const base=station+'/studio';
+async function request(path,body,headers){
+  // Remote reads may queue behind a large GLB transfer. Never replay a write.
+  const retry=!local&&!body;
+  const timeout=path==='/invite'?105000:local?20000:body?60000:25000;
+  for(let attempt=0;attempt<2;attempt++){
+    try{
+      const res=await fetch(base+path,{cache:'no-store',redirect:'error',headers,credentials:'omit',
+        signal:AbortSignal.timeout(timeout),priority:'high',
+        ...(body?{method:'POST',body:JSON.stringify(body)}:{})});
+      if(retry&&!attempt&&[502,504].includes(res.status)){
+        await res.body?.cancel();
+      }else{
+        if(!res.headers.get('content-type')?.includes('application/json'))throw Error(local?
+          '本机生成服务未启动，请运行地图启动脚本。':'工作站连接中断，请获取新的编辑链接。');
+        return [res,await res.json()];
+      }
+    }catch(error){
+      if(!retry||attempt||!(error instanceof TypeError||error.name==='TimeoutError')){
+        if(body&&!local&&(error instanceof TypeError||error.name==='TimeoutError'))
+          throw Error('未收到工作站回执，请先核对任务状态，避免重复提交。');
+        throw error;
+      }
+    }
+    await new Promise(done=>setTimeout(done,500));
+  }
+}
 export const studioApi=async(path,body)=>{
   if(!station)throw Error('请在输出面板连接工作站');
   const headers=editorKey?{'X-AWGen-Editor':editorKey}:{};
   if(body)headers['Content-Type']='application/json';
-  const res=await fetch(base+path,{cache:'no-store',redirect:'error',headers,credentials:'omit',
-    signal:AbortSignal.timeout(path==='/invite'?105000:20000),
-    ...(body?{method:'POST',body:JSON.stringify(body)}:{})});
-  if(!res.headers.get('content-type')?.includes('application/json'))throw Error('本机生成服务未启动，请运行地图启动脚本。');
-  const data=await res.json();
+  const [res,data]=await request(path,body,headers);
   if(data&&typeof data==='object')for(const key of ['error','message'])if(typeof data[key]==='string')data[key]=data[key].replace(/blender/ig,'建模软件').replace(/wan(?:2\.1)?/ig,'视频渲染器');
   if(!res.ok)throw Object.assign(Error(data.error||'生成请求失败'),{status:res.status});
   return data;
