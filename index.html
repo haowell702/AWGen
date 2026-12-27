@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="awgen-static" content="pages"><base href="./three-viewer/">
+<title>AWGen · 三维影像工作台</title>
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="awgen-icon.png?v=20261225-queue1"><link rel="apple-touch-icon" href="awgen-icon.png?v=20261225-queue1"><link rel="stylesheet" href="viewer.css?v=pages1">
+</head><body>
+<aside id="controls" aria-label="地图编辑与操作">
+  <header><img class="brandLogo" src="awgen-logo.webp" alt="AWGen">
+    <span id="connection" title="本机生成服务">检查中</span></header>
+  <div id="scenes" role="group" aria-label="选择场景">
+    <button data-site="campus" title="北航学院路校区"><img src="campus.webp" alt="">北航学院路</button>
+    <button data-site="city" title="央视总部大楼及国贸街区"><img src="city.webp" alt="">央视 · 国贸</button>
+    <button data-site="forest" title="溪流与云杉林 · 200 米"><img src="forest.webp" alt="">溪谷森林</button>
+  </div>
+  <nav id="tabs"  aria-label="编辑工具"><button data-tab="cam" id="cameraTab" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0"/></svg>相机</button><button data-tab="route" id="flightButton" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 18c4-10 6-10 9-4s5 5 9-8M2 18a1 1 0 1 1 2 0 1 1 0 1 1-2 0M20 6a1 1 0 1 1 2 0 1 1 0 1 1-2 0"/></svg>航线</button><button data-tab="weather" id="weatherTab" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 12a5 5 0 1 1 10 0 5 5 0 1 1-10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>天气</button><button data-tab="views" id="settingsButton" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></svg>视图</button><button data-tab="out" id="outputTab" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 4h20v16H2zM6 4v16M18 4v16M2 9h4m-4 6h4M18 9h4m-4 6h4"/></svg>输出</button></nav>
+  <div class="scroll">
+    <section id="cameraInspector" data-pane="cam" aria-label="地图相机设置">
+    <div class="hd"><h2>相机设置</h2><span id="camCount">正在读取</span></div>
+
+    <label class="search"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-1.8 5.2L21 21"/></svg><input type="search" id="search" placeholder="搜索编号、建筑或镜头" aria-label="搜索相机"></label>
+    <select id="cameraList" aria-label="选择相机"></select>
+    <div class="pair frame"><label>起始帧<input id="frame" type="number" step="1" min="1" max="9000" required></label><button id="setFrame">跳转帧</button></div>
+    <label>镜头运动<select id="motionMode"><option value="animated">原镜头动画</option><option value="fixed">固定机位</option><option value="target">跟随无人机</option></select></label>
+    <div class="divider"></div>
+    <div class="hd"><h2>相机位置</h2><span>米</span></div>
+    <div class="triple xyz"><label>X<input id="x" type="number" step="0.1"  required></label><label>Y<input id="y" type="number" step="0.1"  required></label><label>Z<input id="z" type="number" step="0.1"  required></label></div>
+    <div class="pair"><button id="moveCam" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M19 10q0 4-7 12-7-8-7-12a7 7 0 0 1 14 0M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></svg>地图选点</button><button id="aimCam" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0M12 2v6m0 8v6M2 12h6m8 0h6"/></svg>点击瞄准</button></div>
+    <div class="check"><label><input id="ground" title="镜头默认高于表面 1.6 米" type="checkbox" checked>贴合地面或屋顶</label><button class="link" id="locate">定位相机</button></div>
+    <div class="hd"><h2>旋转角度</h2><span>度 · XYZ</span></div>
+    <div class="triple xyz"><label>X<input id="rx" type="number" step="0.1"  required></label><label>Y<input id="ry" type="number" step="0.1"  required></label><label>Z<input id="rz" type="number" step="0.1"  required></label></div>
+    <div class="divider"></div>
+    <div class="hd"><h2>镜头参数</h2><button class="link" id="restoreCam"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 1 2 5M4 5v7h7"/></svg>还原机位</button></div>
+    <div class="pair"><label>焦距 mm<input id="lens" type="number" step="1" min="1" max="5000" required></label><label>传感器宽度 mm<input id="sensor" type="number" step="0.1" min="1" max="100" required></label></div>
+    <div class="pair"><label>近裁剪 m<input id="clipStart" type="number" step="0.01" min="0.0001" required></label><label>远裁剪 m<input id="clipEnd" type="number" step="10" min="0.001" required></label></div>
+    <div class="pair focus"><label><input type="checkbox" id="dof">启用景深</label><label>对焦距离 m<input id="focus" type="number" step="0.1" min="0" required></label></div>
+    </section>
+    <section data-pane="route" id="flightPanel" hidden>
+      <div class="hd"><h2>无人机航线</h2><button id="fitRoutes" class="link" disabled>定位航线</button></div>
+      <label>当前航线<select id="routeTrack" aria-label="选择当前航线"><option value="0">航线 1 · TD20_01</option><option value="1" hidden>航线 2 · TD20_02</option></select></label>
+      <button id="addRouteTrack" class="flight-action secondary">添加第二架无人机</button>
+      <div class="hd"><h2>无人机库</h2><span id="modelCount">正在读取机型</span></div>
+      <label>选择机型<select id="airframeChoice" aria-label="选择无人机模型"></select></label>
+      <div class="model-card"><img id="airframeThumb" alt="所选无人机模型预览"><div><b id="airframeName">正在读取模型库</b><span id="airframeCategory"></span></div></div>
+      <div class="pair"><label>模型比例<input id="airframeScale" type="number" min="0.1" max="100" step="0.1" value="1"></label><label>机头偏转 °<input id="airframeYaw" type="number" min="-360" max="360" step="1" value="0"></label></div>
+      <label>无人机编号<select id="droneChoice"></select></label>
+        <div class="flight-fields">
+          <label>默认高度 Z（米）<input id="flightAltitude" type="number" value="50" step="1"></label>
+          <label>飞行时长（秒）<input id="flightDuration" type="number" value="15" min="1" max="600" step="1"></label>
+        </div>
+        <div class="flight-fields">
+          <label><span>机载相机</span><select id="mountCamera"><option value="yes">沿航向取景</option><option value="no">不安装</option></select></label>
+          <label>焦距（mm）<input id="cameraLens" type="number" value="24" min="8" max="200" step="1"></label>
+        </div>
+        <button id="placeDrone" class="flight-action">地图选点</button>
+
+        <div class="flight-fields waypoint-entry">
+          <label>X<input id="pointX" type="number" step="0.1" placeholder="X 米"></label>
+          <label>Y<input id="pointY" type="number" step="0.1" placeholder="Y 米"></label>
+          <label>Z<input id="pointZ" type="number" step="0.1" value="50" placeholder="Z 米"></label>
+        </div>
+        <button id="addWaypoint" class="flight-action">添加坐标点</button>
+        <div id="waypointList" class="waypoint-list" aria-live="polite"><p>还没有航点</p></div>
+        <div class="flight-buttons"><button id="clearRoute" class="flight-action secondary">清空</button><button id="generateRoute" class="flight-action">生成平滑轨迹</button></div>
+        <div id="flightStatus" class="flight-status" role="status" aria-live="polite"></div>
+
+      <label><input type="checkbox" id="useRoute" disabled>使用当前航线</label>
+
+    </section>
+    <section data-pane="weather" hidden><div class="hd"><h2>天气设置</h2></div><div class="choices" role="group" aria-label="切换网页天气">
+        <button data-weather="sunny" aria-pressed="true" style="--tint:#ffd179"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.3"/><path d="M12 2v2.1m0 15.8V22M2 12h2.1m15.8 0H22M4.9 4.9l1.5 1.5m11.2 11.2 1.5 1.5m0-14.2-1.5 1.5M6.4 17.6l-1.5 1.5"/></svg>晴天</button>
+        <button data-weather="cloudy" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6.7 18.5a4.7 4.7 0 1 1 .4-9.4 6.3 6.3 0 0 1 12.1 1.5A4 4 0 1 1 18 18.5z"/><path d="M7.1 9.1c1.6.2 2.8 1 3.5 2.4"/></svg>阴天</button>
+        <button data-weather="rain" aria-pressed="false" style="--tint:#82caff"><svg viewBox="0 0 24 24"><path d="M5 15a4 4 0 0 1 1.9-7.7 5.9 5.9 0 0 1 11.3 1.2A3.8 3.8 0 0 1 20 15M9.5 14l-2 5m6.3-4-2.5 7m6.3-8-1.9 5"/></svg>雨天</button>
+        <button data-weather="snow" aria-pressed="false" style="--tint:#bdefff"><svg viewBox="0 0 24 24"><path d="M12 2v20M3.35 7l17.3 10M3.35 17l17.3-10M9 4l3 2 3-2M9 20l3-2 3 2M4 10l2.8-1-.3-3.4M20 14l-2.8 1 .3 3.4M4 14l2.8 1-.3 3.4M20 10l-2.8-1 .3-3.4"/></svg>雪天</button>
+        <button data-weather="fog" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 6h9m3 0h2M2 10h4m3 0h13M4 14h9m3 0h4M3 18h2m3 0h13"/></svg>大雾</button>
+        <button data-weather="sunset" aria-pressed="false" style="--tint:#ffae88"><svg viewBox="0 0 24 24"><path d="M2 16h20M5 20h14M7 16a5 5 0 1 1 10 0M12 3v4m-2.5-2.4L12 7l2.5-2.4M3.2 9l1.9 1.9M20.8 9l-1.9 1.9"/></svg>日落</button>
+        <button data-weather="night" aria-pressed="false" style="--tint:#b1bdff"><svg viewBox="0 0 24 24"><path d="M20.7 14.6A9.2 9.2 0 1 1 9.4 3.3a8.1 8.1 0 0 0 11.3 11.3ZM17 3v6m-3-3h6"/></svg>夜景</button>
+      </div>
+      <span class="sep"></span>
+      <label class="range" for="strength">
+        <span class="range-head"><span id="rangeName">云量</span><output id="value" for="strength">22%</output></span>
+        <input id="strength" type="range" min="0" max="100" value="22">
+      </label>
+
+    </section>
+    <section data-pane="views" id="settings" hidden>
+    <div class="hd"><h2>地图视角</h2></div><div class="views">      <button id="resetButton" data-view="isometric" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="m3 8 9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9"/></svg>全景</button>
+      <button data-view="top" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/><rect x="8" y="8" height="8" width="8" rx="1.3"/></svg>俯视</button>
+      <button data-view="north" aria-pressed="false" title="从北侧向南看">北侧</button>
+      <button data-view="south" aria-pressed="false" title="从南侧向北看">南侧</button>
+      <button data-view="skyline" aria-pressed="false" title="俯瞰场景"><svg viewBox="0 0 24 24"><path d="m2 19 7-11 4 6 3-4 6 9z"/><circle cx="16" cy="5" r="2"/></svg>远眺</button>
+      <span class="sep"></span>
+      <button class="icon" id="autoButton" title="自动旋转" aria-label="自动旋转" aria-pressed="false">
+        <svg class="start" viewBox="0 0 24 24"><path d="M17 4l4 3-4 3M20 7C9 3 1 8 2 13c.7 4.9 11 7.8 17 3.6 2-1.3 3-3.4 2-5.2"/><path d="M10 9.6v5l4-2.5z" fill="currentColor" stroke-width="1"/></svg>
+        <svg class="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3"/></svg>
+      </button>
+    </div>
+    <div class="pair"><button id="northUp">正北俯视</button><button id="fullButton"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M8 9h8v6H8z"/></svg>全屏</button></div>
+    <div class="divider"></div><div class="hd"><h2>显示设置</h2></div><label>画质<select id="quality"><option value="1.6">高清</option><option value="1.0">低负载</option></select></label>
+        <label>北京城市远景（示意）<input id="city" type="checkbox" checked></label>
+        <label>雨雪动画<input id="motion" type="checkbox" checked></label>
+        <button id="detailButton">加载近景细节</button>
+        <details class="meta"><summary>地图信息</summary><span id="sourceName">正在载入地图…</span><br><span id="objectCount"></span> · <span id="triangleCount"></span><br>地理数据 © OpenStreetMap 贡献者</details>
+
+    </section>
+    <section data-pane="out" hidden>
+      <details id="stationQueue" open hidden>
+        <summary>工作站任务队列</summary>
+        <div id="queueRows"></div>
+      </details>
+      <div class="hd"><h2>工作站</h2><span id="liveState">连接中</span><span id="accessLabel">检查权限</span></div>
+      <div id="invitePanel" hidden>
+        <div class="pair"><button id="copyInvite">复制公网编辑链接</button><button id="copyLanInvite">复制局域网编辑链接</button></div>
+        <button id="revokeInvite">撤销全部编辑权限</button>
+        <input id="inviteText" type="text" readonly hidden aria-label="编辑链接">
+        <p id="inviteNote" role="status"></p>
+      </div>
+      <div id="stationPanel" hidden>
+        <input type="password" id="stationLink" placeholder="粘贴公网编辑链接" autocomplete="off" spellcheck="false" aria-label="公网编辑链接">
+        <div class="pair"><button id="connectStation">连接工作站</button><button id="disconnectStation" hidden>断开连接</button></div>
+        <p id="stationNote" role="status"></p>
+      </div>
+
+
+      <div class="divider"></div>
+      <div class="hd"><h2>航线队列</h2><button class="link" id="refreshRoutes">刷新</button></div>
+      <p id="routeQueueNote" role="status"></p>
+      <select id="routeProposal" aria-label="选择待同步航线"></select>
+      <button id="loadProposal" disabled>载入航线</button>
+      <div class="divider"></div>
+      <label>输出镜头<select id="outputCamera"><option value="ground">场景相机</option></select></label>
+      <div id="localSync">
+        <button id="syncProposal" disabled>同步到建模软件</button>
+        <details class="advanced-sync"><summary>高级同步设置</summary>
+          <label><input type="checkbox" id="keyframe" checked>插入相机关键帧</label>
+          <label><input type="checkbox" id="syncGround" checked>写入相机参数</label>
+          <label><input type="checkbox" id="syncWeather">气象插件预设</label>
+          <label><input type="checkbox" id="liveRender">生成前自动同步</label>
+        </details>
+        <p id="syncReceipt" role="status"></p>
+      </div>
+      <div class="divider"></div>
+      <div class="hd"><h2>历史视频</h2></div>
+      <select id="history" aria-label="历史视频"></select>
+      <div class="pair"><button id="loadResult">查看成片</button><button id="showDraft">实时取景</button></div>
+      <button id="loadParams">载入拍摄参数</button>
+      <div id="downloads" hidden>
+        <a id="sourceLink" download>建模软件直出</a><a id="renderLink" download>视频渲染器成片</a>
+        <a id="markedLink" download>低空目标检测结果</a><a id="jsonLink" download>逐帧目标框 · JSON</a>
+
+      </div>
+    </section>
+  </div>
+  <footer>
+    <div id="transport" hidden><button id="play" aria-label="播放或暂停"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button><input type="range" min="0" max="374" value="0" id="scrub" aria-label="视频进度"><output id="clock">00:00 / 00:15</output></div>
+    <button id="generate" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>开始生成</button><button id="cancel" hidden>取消生成</button>
+  </footer>
+</aside>
+<main id="map" aria-label="可交互场景地图">
+  <canvas id="viewer" aria-label="三维视图"></canvas>
+  <canvas id="precipitation" hidden aria-hidden="true"></canvas>
+  <div class="mapHud"><span id="mapMode">场景全景</span><i></i><span id="weatherName">晴天</span></div>
+  <div id="compass"><svg viewBox="0 0 54 54"><g id="heading"><text text-anchor="middle" fill="currentColor" font-family="Segoe UI,sans-serif" font-size="10" stroke="none" font-weight="600" x="27" y="11">N</text><path d="m27 15 6 15-6-3-6 3z" fill="#80e7d0" stroke="none"/><path d="m27 40 6-9-6-3-6 3z" fill="#a2b1bd" stroke="none"/></g><path d="M5 27h2m40 0h2" opacity=".6"/></svg>
+    </div>
+
+  <div id="cameraPin" title="点击打开侧边栏相机设置，拖动调整位置" role="button" tabindex="0" aria-label="地图相机，点击编辑参数或拖动移动机位" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0"/></svg><span id="camTag"></span></div>
+  <canvas id="paths" aria-hidden="true"></canvas>
+  <div id="dronePin" hidden><span id="droneTag"></span></div>
+  <div id="flightTime" role="group" aria-label="飞行时间轴">
+    <button id="flightPlay" aria-label="播放航线" title="播放航线"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button>
+    <div class="rail">
+      <div class="track-info"><b>飞行时间轴</b><span id="tracks"></span><output id="flightClock" for="flightSeek">0.00 / 15 s</output></div>
+      <input id="flightSeek" type="range" min="0" max="374" step="1" value="0" aria-label="飞行进度">
+    </div>
+    <button id="flightReset" title="回到起点" aria-label="回到起点"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 5L8 12l10 7Z"/></svg></button>
+  </div>
+  <div id="hint">左键旋转　W A S D 平移　滚轮缩放　双击聚焦</div>
+  <div id="message" role="status" aria-live="polite" hidden></div>
+  <div id="loading"><div id="progressText">正在加载场景模型…</div><div class="progress"><i id="progressBar"></i></div></div>
+</main>
+<aside id="outputs" aria-label="可视化窗口">
+  <div class="outTitle"><strong>影像预览</strong><span id="shotName"></span></div>
+  <div class="monitor">
+    <div class="caption"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0"/></svg><h2>建模软件直出</h2><span id="filmTag">实时取景</span></div>
+    <div class="screen">
+      <canvas id="draft" width="832" height="480"></canvas><img hidden id="still" alt="建模软件预览">
+      <video id="rawMovie" muted playsinline preload="auto" disablepictureinpicture hidden></video>
+      <div class="hudGrid" id="guide"></div><div class="timecode" id="timecode"></div>
+      <div class="screenMeta"><span id="shotInfo"></span><span id="shotLens"></span></div>
+    </div>
+  </div>
+  <div class="monitor">
+    <div class="caption"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l2.5 7L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2zM19 2v5m-2.5-2.5h5"/></svg><h2>视频渲染器</h2><span id="renderTag">分材质</span></div>
+    <div class="screen">
+      <video id="movie" muted playsinline preload="auto" disablepictureinpicture hidden></video>
+      <div class="emptyScreen" id="waitRender"><svg aria-hidden="true" viewBox="0 0 48 48"><rect x="5" y="10" width="38" height="28" rx="6"/><path d="M21 18l10 6-10 6Z"/></svg><span>等待生成</span></div>
+    </div>
+  </div>
+  <div class="monitor">
+    <div class="caption"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8V4h4m8 0h4v4M4 16v4h4m8 0h4v-4M2 12h20"/></svg><h2>低空目标检测结果</h2><span id="detTag">物体框</span></div>
+    <div class="screen"><canvas id="annotated" width="832" height="480"></canvas>
+      <div class="emptyScreen" id="waitDetection"><svg aria-hidden="true" viewBox="0 0 48 48"><path d="M7 18V8h11m12 0h11v10M7 30v10h11m12 0h11V30M6 24h36"/></svg><span>等待标注</span></div>
+    </div>
+  </div>
+  <div id="runStatus">
+    <p id="queueInfo" role="status"></p>
+    <div class="under"><span id="progressNote" role="status">15 秒 · 25 fps</span><b id="progressNum"></b></div>
+    <div class="progress"><i id="runBar"></i></div>
+  </div>
+</aside>
+<script type="module" src="viewer.js?v=pages1"></script></body></html>
