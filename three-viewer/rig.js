@@ -8,7 +8,7 @@ const $=id=>{
   }
   return el;
 };
-import {local} from './station.js?v=pages1';
+import {local} from './station.js?v=pages2';
 const axes=['x','y','z'], eulerIds=['rx','ry','rz'];
 const fields={lens:'lens',sensor:'sensor_width',clipStart:'clip_start',clipEnd:'clip_end',focus:'focus_distance'};
 const rad=Math.PI/180;

@@ -1,8 +1,8 @@
 import { flightCurve, flightPose, flightDisplay } from './flight.js?v=air1227c';
 import { stepper, placementSurfaces } from './controls.js?v=air1227c';
-import { cameraRig } from './rig.js?v=pages1';
-import { videoDesk, studioApi } from './movies.js?v=pages1';
-import { pages,local,station,connect,disconnect } from './station.js?v=pages1';
+import { cameraRig } from './rig.js?v=pages2';
+import { videoDesk, studioApi } from './movies.js?v=pages2';
+import { pages,local,station,connect,disconnect } from './station.js?v=pages2';
 import * as THREE from '../vendor/three.bundle.js';
 import { OrbitControls, GLTFLoader } from '../vendor/three.bundle.js';
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.js';
@@ -743,28 +743,32 @@ function onAccess(enabled){
   }
   updateOutput();
 }
-async function copyEditorInvite(action,label){
+async function copyInvite(action,label){
   const field=$('inviteText');
   field.hidden=true;field.value='';
   const note=$('inviteNote');
-  note.textContent=action==='issue'?'正在验证公网地址，失效时将重新连接…':'正在获取局域网地址…';
+  note.textContent=action==='issue'?'正在验证公网地址，失效时将重新连接…':'';
   for(const b of $('invitePanel').querySelectorAll('button'))b.disabled=true;
   try{
-    const {url,expires}=await studioApi('/invite',{action});
-    const end=new Date(expires*1000).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
-    const validity=action==='issue'?'预计可用至 '+end+'，请保持工作站在线。':'有效至 '+end+'。';
+    const fixed=action==='pages';
+    const {url,expires}=fixed?{url:$('copyPages').dataset.url}:await studioApi('/invite',{action});
+    if(!url)throw Error('未配置固定网址。');
+    const end=fixed?'':new Date(expires*1000).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+    const validity=fixed?'可公开分享，未授予工作站权限。':
+      (action==='issue'?'预计可用至 '+end+'，请保持工作站在线。':'有效至 '+end+'。')+'仅转发给可信人员。';
     try{
       await navigator.clipboard.writeText(url);
-      note.textContent=label+'已复制。'+validity+'仅转发给可信人员。';
+      note.textContent=label+'已复制。'+validity;
     }catch{
       field.value=url;field.hidden=false;field.select();
-      note.textContent='请复制上方的'+label+'。'+validity+'仅转发给可信人员。';
+      note.textContent='请复制上方的'+label+'。'+validity;
     }
   }catch(e){note.textContent='未复制链接。'+e.message;message(note.textContent,true,5000);}
   finally{for(const b of $('invitePanel').querySelectorAll('button'))b.disabled=false;}
 }
-$('copyInvite').onclick=()=>copyEditorInvite('issue','公网编辑链接');
-$('copyLanInvite').onclick=()=>copyEditorInvite('issue-lan','局域网编辑链接');
+$('copyPages').onclick=()=>copyInvite('pages','固定网址');
+$('copyInvite').onclick=()=>copyInvite('issue','公网编辑链接');
+$('copyLanInvite').onclick=()=>copyInvite('issue-lan','局域网编辑链接');
 $('revokeInvite').onclick=async()=>{
   try{
     await studioApi('/invite',{action:'revoke'});
@@ -883,6 +887,7 @@ function tab(name){
   if(name==='out')refreshRouteQueue();
 }
 for(const b of tabs)b.onclick=()=>tab(b.dataset.tab);
+window.addEventListener('hashchange',()=>{if(location.hash==='#output'&&rig)tab('out');});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(pickMode)setPickMode(false);rig?.stopPick();}});
 document.addEventListener('keydown',e=>{
   if(!['w','a','s','d'].includes(e.key.toLowerCase())||e.altKey||e.ctrlKey||e.metaKey)return;

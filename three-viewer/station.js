@@ -47,3 +47,10 @@ export function connect(value){
   store(fromLink(link));
 }
 export function disconnect(){store(null);}
+
+// Entering an invitation in the address bar of an already open map may only
+// change the hash. Reinitialize before sending any requests with new permissions.
+window.addEventListener('hashchange',()=>{
+  const next=new URLSearchParams(location.hash.slice(1));
+  if(next.has('edit')||next.has('via'))location.reload();
+});

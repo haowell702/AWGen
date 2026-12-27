@@ -1,5 +1,5 @@
 import { readSharedFile } from './resources.js?v=air1227c';
-import {pages,local,station,editorKey,invalidInvite} from './station.js?v=pages1';
+import {pages,local,station,editorKey,invalidInvite} from './station.js?v=pages2';
 const $=id=>{
   const el=document.getElementById(id);
   if(!el){
@@ -387,6 +387,11 @@ export function videoDesk({sceneName,message,snapshot,onDraft,onAccess,onBusy,on
     }
     try{
       const list=await api('/jobs');
+      if(local&&list.pages){
+        const button=$('copyPages');
+        button.dataset.url=list.pages;
+        button.hidden=false;
+      }
       history(list.jobs);loaded=!!list.editor;
       onAccess(loaded);
       $('connection').textContent=local?'本机在线':loaded?'远程编辑':'共享预览';$('connection').classList.add('online');
@@ -410,7 +415,7 @@ export function videoDesk({sceneName,message,snapshot,onDraft,onAccess,onBusy,on
         $('progressNote').textContent='工作站离线 · 可继续预览';
         return;
       }
-      $('progressNote').textContent=local?'等待本机服务 · 请运行启动地图.ps1':'共享预览连接暂时中断，正在重试…';
+      $('progressNote').textContent=local?'等待本机服务 · 请运行启动地图.cmd':'共享预览连接暂时中断，正在重试…';
       setTimeout(start,5000);
     }
   }
