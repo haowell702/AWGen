@@ -19,10 +19,11 @@ const n=id=>$(id).valueAsNumber;
 const round=(v,d=3)=>Number(v.toFixed(d));
 const put=(ids,vals)=>ids.forEach((id,i)=>$(id).value=round(vals[i],5));
 const numberFields=[...axes,...eulerIds,...Object.keys(fields)];
-async function readJSON(url){
+async function readJSON(url,version=''){
   const packedURL=url.replace(/\.json$/,'-packed.json');
+  const tag=version?'?v='+encodeURIComponent(version):'';
   try{
-    const response=await fetch(packedURL,{cache:'force-cache'});
+    const response=await fetch(packedURL+tag,{cache:'force-cache'});
     if(response.ok){
       const payload=await response.json();
       if(payload.$awgen==='gzip-base64'&&'DecompressionStream' in window){
@@ -34,7 +35,7 @@ async function readJSON(url){
       if(payload.$awgen!=='gzip-base64')return payload;
     }
   }catch{}
-  const response=await fetch(url,{cache:'force-cache'});
+  const response=await fetch(url+tag,{cache:'force-cache'});
   if(!response.ok)throw Error(url+' 加载失败');
   return response.json();
 }
@@ -80,16 +81,18 @@ export async function cameraRig(env) {
   const {canvas,scene,camera,controls,renderer,weather,desk,meta,loadModel,
     setView,markView,setAuto,routeRoot,getRoute,getRoutes,pick,schedule,message,getWeather,getDrones,
     outputCamera,routePoseFor,timeline,studioApi}=env;
-  const [catalog,drones]=await Promise.all([readJSON(meta.prefix+'cameras.json'),meta.prefix?{}:readJSON('drones.json')]);
+  const catalog=await readJSON(meta.prefix+'cameras.json',meta.version);
+  const legacy=catalog.cameras.some(c=>c.name.startsWith('TD20_'));
+  const drones=legacy?await readJSON('drones.json'):{};
   if(catalog.source!==meta.source)throw Error('相机与地图版本不一致');
   const originals=catalog.cameras, presets=meta.duet.cameras;
   const allCameras=[...presets,...originals];
   let cams=presets;
   const isPreset=()=>cams===presets;
-  const number=c=>presets.includes(c)?c.name.slice(-2):meta.prefix?String(originals.indexOf(c)+1).padStart(2,'0'):c.name.slice(5,7);
+  const number=c=>presets.includes(c)?c.name.slice(-2):!legacy?String(originals.indexOf(c)+1).padStart(2,'0'):c.name.slice(5,7);
   function title(c){
     if(presets.includes(c))return number(c)+' · '+c.label+' · '+(c.motion==='duet'?'跟随':'固定');
-    return meta.prefix?c.label:c.label+' · '+number(c);
+    return !legacy?c.label:c.label+' · '+number(c);
   }
   const shot=new T.PerspectiveCamera(40,832/480,.1,3500);
   const ctx=$('draft').getContext('2d');
@@ -206,7 +209,7 @@ export async function cameraRig(env) {
       const animated=sample(cam.keys,n('frame')+timeline.frame(),1).q;
       shot.quaternion.multiply(base.invert()).multiply(animated);
     }
-    if(((!isPreset()&&!meta.prefix)||getRoute()) && motion==='target' && shot.position.distanceTo(dronePos)>.01)shot.lookAt(dronePos);
+    if(((!isPreset()&&legacy)||getRoute()) && motion==='target' && shot.position.distanceTo(dronePos)>.01)shot.lookAt(dronePos);
     shot.near=v.clip_start;shot.far=v.clip_end;
     const routes=getRoutes();
     const mounted=routes.find(route=>route.drone===outputCamera?.());
@@ -310,7 +313,7 @@ export async function cameraRig(env) {
       $('duetControls').hidden=!isPreset();
       $('cameraTitle').textContent=isPreset()?'双机机位':'场景相机';
       $('cameraLibrary').textContent=isPreset()?'原场景相机':'双机预设';
-      $('motionMode').querySelector('[value=animated]').disabled=isPreset()||!!meta.prefix;
+      $('motionMode').querySelector('[value=animated]').disabled=isPreset()||!legacy;
       $('motionMode').querySelector('[value=duet]').disabled=!isPreset();
       search();
     }
@@ -331,7 +334,7 @@ export async function cameraRig(env) {
       $('showCrossing').textContent='查看交错 · '+(cam.crossing/25).toFixed(2)+' s';
     }else{
       $('frame').value=cam.start;
-      $('motionMode').value=meta.prefix?'fixed':'animated';
+      $('motionMode').value=legacy?'animated':'fixed';
       setValues(c);showRotation(sample(cam.keys,cam.start,1).q);
     }
     commitPosition();
@@ -344,7 +347,7 @@ export async function cameraRig(env) {
     const list=$('cameraList');list.replaceChildren();
     const filtered=cams.filter(c=>(c.label+' '+c.name).toLowerCase().includes(q));
     for(const item of filtered){
-      const label=isPreset()?title(item)+' · '+item.values.lens+' mm':meta.prefix?item.label+' · '+item.lens+' mm':
+      const label=isPreset()?title(item)+' · '+item.values.lens+' mm':!legacy?number(item)+' · '+item.label+' · '+round(item.lens,2)+' mm':
         number(item)+' · '+item.label+'　'+item.name.split('_')[3]+' / '+item.lens+' mm';
       list.add(new Option(label,item.name));
     }

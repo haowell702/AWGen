@@ -186,7 +186,8 @@ export function videoDesk({sceneName,message,snapshot,onDraft,onAccess,onBusy,on
     draw(time);
   };
   $('showDraft').onclick=()=>{draft();onDraft();};
-  const belongs=job=>(job.scene||'北航 · 学院路校区')===sceneName;
+  const belongs=job=>(job.scene||'北航 · 学院路校区')===sceneName||
+    (sceneName==='北航 · 学院路校区｜纯景展示'&&(!job.scene||job.scene==='北航 · 学院路校区'));
   const taskKey='awgenTask:'+sceneName;
   const tracked=new Set((sessionStorage.getItem(taskKey)||'').split(',').filter(id=>/^[0-9a-f]{32}$/.test(id)));
   let sending=false;

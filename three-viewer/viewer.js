@@ -1,7 +1,7 @@
 import { flightCurve, flightPose, flightDisplay } from './flight.js?v=air1227c';
 import { stepper, placementSurfaces } from './controls.js?v=air1227c';
-import { cameraRig } from './rig.js?v=duet1';
-import { videoDesk, studioApi } from './movies.js?v=pages3';
+import { cameraRig } from './rig.js?v=campus203017';
+import { videoDesk, studioApi } from './movies.js?v=campus203017';
 import { pages,local,station,connect,disconnect } from './station.js?v=pages2';
 import * as THREE from '../vendor/three.bundle.js';
 import { OrbitControls, GLTFLoader } from '../vendor/three.bundle.js';
@@ -22,6 +22,8 @@ const chunked = location.hostname.endsWith('.tunnelmole.net');
 const requestedSite = new URLSearchParams(location.search).get('scene');
 const site = ['city','forest'].includes(requestedSite) ? requestedSite : 'campus';
 const campus = site==='campus', prefix = campus ? '' : site+'-';
+const mapVersion=campus?'?v=20261227203017':'';
+const sameScene=name=>name===meta.scene||(campus&&(!name||name==='北航 · 学院路校区'));
 const siteButton = document.querySelector('[data-site="'+site+'"]');
 const siteName = siteButton.title;
 if(!campus)$('city').closest('label').firstChild.nodeValue='北京远景与西山轮廓（示意）';
@@ -692,7 +694,7 @@ async function refreshRouteQueue(preferred='') {
   try {
     const data=await studioApi('/routes');
     const select=$('routeProposal'),previous=preferred||select.value;
-    queue=(data.routes||[]).filter(p=>(p.scene||p.payload?.scene||'北航 · 学院路校区')===meta.scene);
+    queue=(data.routes||[]).filter(p=>sameScene(p.scene||p.payload?.scene));
     select.replaceChildren();
     for(const proposal of queue){
       const status=proposal.status==='pending'?'待同步':'已同步';
@@ -792,7 +794,7 @@ function taskSnapshot(syncOnly){
   if(live&&!$('syncGround').checked&&!$('syncWeather').checked&&!data.routes.length)
     throw Error('请勾选要同步的设置、载入航线，或关闭生成前自动写入。');
   if(data.motion==='duet'&&data.routes.length!==2)throw Error('双机跟随需要两条已生成的航线，请启用航线或选择固定机位。');
-  if((!campus||rig.isPreset())&&data.motion==='target'&&!data.routes.length)throw Error('请先生成并启用无人机航线，再使用自动跟随。');
+  if(data.motion==='target'&&!data.routes.length&&!data.name.startsWith('TD20_'))throw Error('请先生成并启用无人机航线，再使用自动跟随。');
   return {...data,scene:meta.scene,live,
     keyframe:$('keyframe').checked,sync_ground:$('syncGround').checked,
     sync_weather:$('syncWeather').checked,
@@ -858,7 +860,7 @@ async function loadSelectedProposal(){
     if(!proposal.payload){
       proposal=await studioApi('/routes/'+id);
     }
-    if((proposal.payload.scene||'北航 · 学院路校区')!==meta.scene)throw Error('请先切换到航线所属的场景。');
+    if(!sameScene(proposal.payload.scene))throw Error('请先切换到航线所属的场景。');
     const routes=proposal.payload.routes;
     if(!Array.isArray(routes)||routes.length<1||routes.length>2)throw new Error('航线数据不完整');
     installRoutes(routes,proposal.payload.frame,proposal.payload.output_camera,id);
@@ -961,7 +963,7 @@ async function workstationModel(file,progress){
   const packed=file==='detail.glb';
   const load=async()=>{
     if(!canEdit)throw Error('请连接工作站');
-    const blob=await readSharedFile(station+'/three-viewer/'+file+(packed?'.gz':''),progress);
+    const blob=await readSharedFile(station+'/three-viewer/'+file+(packed?'.gz'+mapVersion:''),progress);
     return packed?new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():blob.arrayBuffer();
   };
   if(packed)return load();
@@ -982,7 +984,7 @@ function stats() {
 async function loadSharedModel(file,progress,cacheTag='') {
   const packed=[site+'.glb','detail.glb'].includes(file);
   const source=file===site+'.glb'?site+'-public.glb':file;
-  const url=source+(packed?'.gz':'');
+  const url=source+(packed?'.gz'+mapVersion:'');
   const blob=await readSharedFile(url,progress,cacheTag);
   const data=packed?await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():await blob.arrayBuffer();
   return loader.parseAsync(data,new URL('.',location.href).href);
@@ -990,7 +992,7 @@ async function loadSharedModel(file,progress,cacheTag='') {
 async function loadModel(file,progress=()=>{},cacheTag='') {
   if(pages){
     if(file===site+'.glb'){
-      const response=await fetch(site+'-public.bin',{cache:'force-cache'});
+      const response=await fetch(site+'-public.bin'+mapVersion,{cache:'force-cache'});
       if(!response.ok)throw Error('场景文件读取失败');
       const size=Number(response.headers.get('Content-Length'));
       let count=0;
@@ -1010,7 +1012,8 @@ async function loadModel(file,progress=()=>{},cacheTag='') {
     return {scene:previewAircraft(file)};
   }
   if(chunked&&'DecompressionStream' in window)return loadSharedModel(file,progress,cacheTag);
-  return loader.loadAsync(file,event=>{
+  const tag=file===site+'.glb'||file==='detail.glb'?mapVersion:'';
+  return loader.loadAsync(file+tag,event=>{
     if (event.total) progress(Math.min(100,Math.round(100*event.loaded/event.total)));
   });
 }
@@ -1054,7 +1057,7 @@ function saveWorkspace(){
 }
 function restoreWorkspace(){
   const item=JSON.parse(sessionStorage.getItem('awgenWorkspace:'+site)||'null');
-  if(item?.source!==meta.source)return;
+  if(item?.source!==meta.source&&!(campus&&item?.source==='北航学院路地图-2026-12-24_21-45-17.blend'))return;
   if(!rig.select(item.camera))return false;
   // Older tabs saved the untouched native camera even when no route existed.
   // Migrate only that empty state, keeping manually edited drafts intact.
@@ -1093,7 +1096,7 @@ async function start() {
   adjustWeather();
   resize();
   try {
-    const [data,sets]=await Promise.all([prefix+'model.json','duet.json?v=duet1'].map(async file=>{
+    const [data,sets]=await Promise.all([prefix+'model.json'+mapVersion,'duet.json?v=campus203017'].map(async file=>{
       const res=await fetch(file,{cache:'force-cache'});
       if(!res.ok)throw Error('场景信息读取失败');
       return res.json();
